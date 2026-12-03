@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from prometheus_client import CollectorRegistry, GCCollector, PlatformCollector, ProcessCollector
+from prometheus_fastapi_instrumentator import Instrumentator
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -54,6 +56,16 @@ def create_app() -> FastAPI:
             return JSONResponse({"status": "unavailable", "database": "unreachable"}, status_code=503)
         return {"status": "ok", "database": "ok"}
 
+    # Prometheus metrics per route template (/api/v1/transactions/{transaction_id}, not per id).
+    # /metrics is scraped inside the cluster only: nginx never forwards it to the internet.
+    # One registry per app (not the process-global one), so app instances never share counters.
+    registry = CollectorRegistry()
+    GCCollector(registry=registry)
+    PlatformCollector(registry=registry)
+    ProcessCollector(registry=registry)
+    Instrumentator(should_group_status_codes=False, registry=registry,
+                   excluded_handlers=["/health", "/ready", "/metrics"]).instrument(app).expose(
+        app, include_in_schema=False)
     return app
 
 

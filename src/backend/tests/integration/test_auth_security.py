@@ -65,3 +65,11 @@ def test_readiness_fails_without_a_database_but_liveness_does_not(client):
     r = client.get("/ready")
     assert r.status_code == 503 and r.json()["database"] == "unreachable"
     assert client.get("/health").status_code == 200
+
+
+def test_metrics_are_exposed_per_route_template(login):
+    c = login()
+    c.get("/api/v1/transactions/T1")
+    body = c.get("/metrics").text
+    assert 'handler="/api/v1/transactions/{transaction_id}"' in body
+    assert "T1" not in body  # ids never become label values (unbounded cardinality)
