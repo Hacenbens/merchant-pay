@@ -67,9 +67,9 @@ export function TransactionsPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {query.data.items.map((tx) => (
-                    <tr key={tx.transaction_id} tabIndex={0} className="cursor-pointer hover:bg-muted/50 focus:bg-muted"
+                    <tr key={tx.transaction_id} tabIndex={0} aria-label={tx.transaction_id} className="cursor-pointer outline-none hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                       onClick={() => update((p) => p.set("tx", tx.transaction_id), false)}
-                      onKeyDown={(e) => e.key === "Enter" && update((p) => p.set("tx", tx.transaction_id), false)}>
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); update((p) => p.set("tx", tx.transaction_id), false); } }}>
                       <td className="px-2 py-2 font-mono text-xs">{tx.transaction_id}</td>
                       <td className="px-2 py-2 whitespace-nowrap">{formatDateTime(tx.occurred_at)}</td>
                       <td className="px-2 py-2 tabular-nums font-medium">{formatMoney(tx.amount)}</td>

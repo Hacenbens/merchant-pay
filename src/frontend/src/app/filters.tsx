@@ -47,7 +47,7 @@ export function PeriodPicker() {
       <div className="inline-flex h-8 items-center rounded-lg bg-muted p-0.5" role="group" aria-label={t("filters.quick")}>
         {[7, 30, 90].map((n) => (
           <button key={n} type="button" onClick={() => f.setLastDays(n)}
-            className="h-7 rounded-md px-2.5 font-medium transition-colors hover:text-foreground">
+            className="h-7 rounded-md px-2.5 font-medium outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
             {t(`filters.last${n}`)}
           </button>
         ))}

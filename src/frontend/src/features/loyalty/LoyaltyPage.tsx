@@ -302,7 +302,7 @@ function Input({ value, onChange, placeholder, suffix }: {
 }) {
   return (
     <span className="flex items-center gap-1">
-      <input className="w-full rounded-lg border border-input px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+      <input className="w-full rounded-lg border border-input px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       {suffix && <span className="text-muted-foreground">{suffix}</span>}
     </span>

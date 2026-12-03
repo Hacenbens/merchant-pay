@@ -7,7 +7,8 @@ import { useFilters } from "@/app/filters";
 import { axisWidth, CHART_PRIMARY, SquareDot } from "@/components/charts";
 import { KpiCard } from "@/components/KpiCard";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Card, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAlerts } from "@/features/alerts/api";
 import { SeverityBadge } from "@/features/alerts/SeverityBadge";
 import { isRtl } from "@/i18n";
@@ -20,10 +21,11 @@ export function DashboardPage() {
   const { t } = useTranslation();
   const filters = useFilters();
   const q = useDashboard(filters);
-  if (q.isPending) return <Spinner />;
+  if (q.isPending) return <DashboardSkeleton />;
   if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
   const d = q.data;
   const k = d.kpis;
+  if (k.total_count === 0) return <NoActivity onWiden={() => filters.setLastDays(90)} />;
 
   return (
     <div className="space-y-4">
@@ -61,6 +63,51 @@ export function DashboardPage() {
         </Card>
       </div>
 
+      <AlertPanel />
+    </div>
+  );
+}
+
+/** Same grid as the loaded page, so nothing jumps when the data arrives. */
+function DashboardSkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div role="status" aria-live="polite" className="space-y-4">
+      <span className="sr-only">{t("common.loading")}</span>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
+            <Skeleton className="h-3.5 w-1/2" />
+            <Skeleton className="h-7 w-3/4" />
+            <Skeleton className="h-4 w-1/3" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-28 w-full rounded-xl" />
+      <Skeleton className="h-64 w-full rounded-xl" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+/** No transaction at all in the period: say so plainly instead of showing a row of zeros. */
+function NoActivity({ onWiden }: { onWiden: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-4">
+      <EmptyState>
+        <span className="block font-medium text-foreground">{t("dashboard.empty")}</span>
+        <span className="mt-1 block text-xs">{t("dashboard.emptyHelp")}</span>
+        <span className="mt-3 flex flex-wrap justify-center gap-2">
+          <Button variant="outline" onClick={onWiden}>{t("dashboard.widen")}</Button>
+          <Link className="inline-flex h-8 items-center rounded-lg px-3 text-sm text-primary hover:underline" to="/transactions">
+            {t("dashboard.openLedger")}
+          </Link>
+        </span>
+      </EmptyState>
       <AlertPanel />
     </div>
   );

@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "@/components/motion";
+import { useDrawerFocus } from "@/hooks/use-drawer-focus";
 import { isRtl } from "@/i18n";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge, Button, ErrorState, Spinner } from "@/components/ui";
@@ -10,11 +10,7 @@ import { useTransaction } from "./api";
 export function TransactionDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useTranslation();
   const q = useTransaction(id);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const panel = useDrawerFocus<HTMLElement>(!!id, onClose);
 
   const rtl = isRtl();
   return (
@@ -22,7 +18,7 @@ export function TransactionDrawer({ id, onClose }: { id: string | null; onClose:
       {id && (
     <motion.div key="overlay" className="fixed inset-0 z-50 flex justify-end bg-black/10 supports-backdrop-filter:backdrop-blur-xs"
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} onClick={onClose}>
-      <motion.aside initial={{ x: rtl ? "-100%" : "100%" }} animate={{ x: 0 }} exit={{ x: rtl ? "-100%" : "100%" }}
+      <motion.aside ref={panel} initial={{ x: rtl ? "-100%" : "100%" }} animate={{ x: 0 }} exit={{ x: rtl ? "-100%" : "100%" }}
         transition={{ type: "spring", stiffness: 400, damping: 40 }} role="dialog" aria-modal="true" aria-label={t("tx.detail")}
         className="h-full w-full max-w-md overflow-y-auto border-s bg-background p-5 shadow-lg" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
