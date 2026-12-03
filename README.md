@@ -7,6 +7,14 @@
 honest*. Every KPI reconciles with the ledger, every alert shows its evidence, and every scenario
 shows its assumptions. Full specification: [`docs/blueprint.pdf`](docs/blueprint.pdf).
 
+| Dashboard and Merchant Pulse | Alerts with evidence |
+|---|---|
+| ![Dashboard, 7–20 Nov: collections −50.9 %, explained by volume and basket](docs/screenshots/dashboard.jpg) | ![Decline spike alert: 10/74 vs 6/148 attempts, threshold and window](docs/screenshots/alerts.jpg) |
+| **Collection Opportunity Radar** | **+15 % growth simulator** |
+| ![Per-channel decline rates with 90 % credible intervals and an insufficient-data guard](docs/screenshots/insights.jpg) | ![Projected count and collection with the assumptions panel](docs/screenshots/simulator.jpg) |
+
+Screenshots: demo merchant after `make seed`, period 7–20 Nov 2026.
+
 ## Contents
 1. [Quickstart](#1-quickstart)
 2. [Module status](#2-module-status)

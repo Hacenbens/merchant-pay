@@ -106,7 +106,7 @@ export function LoyaltyPage() {
         <p className="mt-1 text-sm text-muted-foreground">{t("loyalty.intro")}</p>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <Card title={t("loyalty.rules.title")}>
           <div className="space-y-3 text-sm">
             <Field label={t("loyalty.rules.points")}><Input value={form.points} onChange={(v) => set({ points: v })} /></Field>
