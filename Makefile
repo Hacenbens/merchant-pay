@@ -17,8 +17,8 @@ down:
 logs:
 	docker compose logs -f backend
 
-migrate:            ## apply DB migrations (inside the API container)
-	docker compose exec backend alembic upgrade head
+migrate:            ## apply DB migrations (one-shot container; `make up` already runs it)
+	docker compose run --rm migrate
 
 seed reset-demo:    ## wipe + reseed deterministic demo data (+ workbook in data/source/)
 	docker compose exec backend python -m app.seed.reset

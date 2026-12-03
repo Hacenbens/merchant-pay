@@ -78,6 +78,11 @@ def _session_factory() -> sessionmaker:
     return make_session_factory(make_engine(get_settings().database_url))
 
 
+def get_session_factory() -> sessionmaker:
+    """For work that needs its own transaction, independent of the request's (login throttle)."""
+    return _session_factory()
+
+
 def get_db() -> Iterator[Session]:
     """One session (= one unit of work) per request; commit on success."""
     session = _session_factory()()
@@ -113,9 +118,9 @@ def get_authenticate(db: Session = Depends(get_db), hasher=Depends(get_password_
     return Authenticate(SqlUserRepository(db), hasher, tokens, SqlAuditLog(db))
 
 
-def get_login_throttle(request: Request) -> LoginThrottle:
-    """One throttle per app instance (created in main.create_app), so tests stay isolated."""
-    return request.app.state.login_throttle
+def get_login_throttle(factory: sessionmaker = Depends(get_session_factory)) -> LoginThrottle:
+    """Database-backed, so every API replica shares the same failed-login counters."""
+    return LoginThrottle(factory)
 
 
 def get_current_user_id(request: Request, tokens=Depends(get_token_service)) -> int:

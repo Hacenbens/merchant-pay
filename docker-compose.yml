@@ -12,6 +12,15 @@ services:
       interval: 3s
       retries: 20
 
+  # One-shot: applies migrations, then exits. The API waits for it to finish successfully.
+  migrate:
+    build: ./src/backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://merchantpay:merchantpay@db:5432/merchantpay
+    depends_on:
+      db: { condition: service_healthy }
+
   backend:
     build: ./src/backend
     environment:
@@ -26,6 +35,11 @@ services:
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 5s
+      retries: 12
 
 volumes:
   pgdata:

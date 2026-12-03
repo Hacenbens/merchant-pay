@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.container import get_db, get_password_hasher, get_today
+from app.container import get_db, get_password_hasher, get_session_factory, get_today
 from app.contexts.ledger.application.import_transactions import ImportTransactions
 from app.contexts.ledger.infrastructure.sql_transaction_repository import (
     SqlMerchantRegistry,
@@ -77,6 +77,7 @@ def client(seeded):
             s.close()
 
     app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_session_factory] = lambda: factory
     app.dependency_overrides[get_today] = lambda: FROZEN_TODAY
     with TestClient(app) as c:
         yield c

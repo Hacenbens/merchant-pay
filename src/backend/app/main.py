@@ -1,13 +1,17 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
+from app.container import get_session_factory
 from app.contexts.alerts.api.router import router as alerts_router
 from app.contexts.analytics.api.router import collections_router, insights_router
 from app.contexts.analytics.api.router import router as analytics_router
 from app.contexts.customers.api.router import router as customers_router
 from app.contexts.identity.api.router import router as identity_router
-from app.contexts.identity.infrastructure.login_throttle import LoginThrottle
 from app.contexts.ledger.api.router import router as ledger_router
 from app.contexts.loyalty.api.router import router as loyalty_router
 from app.contexts.simulation.api.router import router as simulation_router
@@ -21,7 +25,6 @@ def create_app() -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
     register_error_handlers(app)
-    app.state.login_throttle = LoginThrottle()
 
     api = APIRouter(prefix="/api/v1")
     api.include_router(identity_router)
@@ -37,7 +40,19 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["ops"])
     def health() -> dict[str, str]:
+        """Liveness: the process answers. Never touches the database, so a database outage does
+        not make Kubernetes restart every API pod (restarting would not fix the database)."""
         return {"status": "ok"}
+
+    @app.get("/ready", tags=["ops"], responses={503: {"description": "Database unreachable"}})
+    def ready(factory: sessionmaker = Depends(get_session_factory)):
+        """Readiness: the pod can serve requests. Failing takes it out of the load balancer."""
+        try:
+            with factory() as s:
+                s.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            return JSONResponse({"status": "unavailable", "database": "unreachable"}, status_code=503)
+        return {"status": "ok", "database": "ok"}
 
     return app
 
