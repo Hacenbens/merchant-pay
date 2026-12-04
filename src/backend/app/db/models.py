@@ -11,6 +11,7 @@ from sqlalchemy import (
     BigInteger,
     Date,
     DateTime,
+    Double,
     ForeignKey,
     Index,
     Integer,
@@ -184,3 +185,14 @@ class LoyaltyScenarioRunRow(Base):
     inputs: Mapped[dict] = mapped_column(JSON)
     results: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class LoginFailureRow(Base):
+    """One failed login per throttle key ("acct:<email>|<ip>" or "ip:<ip>"), shared by all replicas."""
+
+    __tablename__ = "login_failures"
+    __table_args__ = (Index("ix_login_failures_key_time", "key", "failed_at"),)
+    id: Mapped[int] = mapped_column(BigInteger().with_variant(Integer, "sqlite"), primary_key=True,
+                                    autoincrement=True)
+    key: Mapped[str] = mapped_column(String(320))
+    failed_at: Mapped[float] = mapped_column(Double, index=True)  # epoch seconds (UTC)

@@ -1,0 +1,16 @@
+# minikube: same manifests as EKS, with local images, plain HTTP and a NodePort.
+#   make k8s-local   (builds the images, loads them into minikube, applies this overlay)
+resources:
+  - ../../base
+images:
+  - { name: merchantpay-api, newName: merchantpay-api, newTag: local }
+  - { name: merchantpay-web, newName: merchantpay-web, newTag: local }
+patches:
+  - target: { kind: ConfigMap, name: api-config }
+    patch: |
+      - { op: replace, path: /data/APP_ENV, value: dev }
+      - { op: replace, path: /data/COOKIE_SECURE, value: "false" }
+      - { op: replace, path: /data/TRUSTED_PROXIES, value: '["10.244.0.0/16"]' }
+  - target: { kind: Service, name: web }
+    patch: |
+      - { op: add, path: /spec/type, value: NodePort }

@@ -1,0 +1,4 @@
+# Cluster-level objects, applied once by an admin (make k8s-bootstrap), never by Jenkins.
+resources:
+  - namespace.yaml
+  - deployer-rbac.yaml

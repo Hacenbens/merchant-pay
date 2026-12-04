@@ -1,0 +1,41 @@
+# Default: no pod receives traffic, then open only what is needed.
+# Enforced on EKS by the VPC CNI network-policy agent (enabled in Terraform).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-from-load-balancer
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: web } }
+  ingress:
+    - ports: [{ port: 8080 }]   # the load balancer and probes; nginx itself refuses requests that bypass API Gateway
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-from-web-and-prometheus
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: api } }
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: web } } }]
+      ports: [{ port: 8000 }]
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports: [{ port: 8000 }]   # /metrics scrape
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-from-db-clients
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: postgres } }
+  ingress:
+    - from: [{ podSelector: { matchLabels: { merchantpay/db-client: "true" } } }]
+      ports: [{ port: 5432 }]

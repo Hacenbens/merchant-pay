@@ -21,6 +21,7 @@ from app.contexts.identity.application.use_cases import (
     UpdateMerchantProfile,
 )
 from app.contexts.identity.domain.model import Merchant
+from app.shared.api.client_ip import client_ip
 from app.shared.api.schemas import MoneyOut
 from app.shared.domain.errors import InvalidCredentials, TooManyAttempts
 from app.shared.domain.merchant_scope import MerchantScope
@@ -61,8 +62,7 @@ def login(body: LoginIn, request: Request, response: Response,
           uc: Authenticate = Depends(get_authenticate),
           throttle: LoginThrottle = Depends(get_login_throttle),
           settings: Settings = Depends(get_settings)) -> None:
-    # Direct peer address. Behind a reverse proxy, configure uvicorn --proxy-headers with trusted IPs.
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request, settings)  # real viewer IP behind API Gateway/nginx, never a spoofed one
     wait = throttle.retry_after(body.email, ip)
     if wait is not None:
         log.warning("login throttled ip=%s retry_after=%ss", ip, wait)

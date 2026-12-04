@@ -1,0 +1,64 @@
+# Alerts on what matters for this app. Each one says what to look at first.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: merchantpay
+  namespace: monitoring
+spec:
+  groups:
+    - name: merchantpay.api
+      rules:
+        - alert: ApiErrorRateHigh
+          expr: |
+            sum(rate(http_requests_total{namespace="merchantpay", status=~"5.."}[5m]))
+              / clamp_min(sum(rate(http_requests_total{namespace="merchantpay"}[5m])), 1e-9) > 0.02
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: More than 2% of API requests fail with a server error
+            runbook: kubectl -n merchantpay logs deploy/api --since=15m | grep -i error
+        - alert: DashboardSlow
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(
+              http_request_duration_seconds_bucket{namespace="merchantpay", handler="/api/v1/analytics/dashboard"}[5m]))) > 1
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: The dashboard API takes more than 1 s for 5% of requests
+            runbook: check Postgres CPU and the api HPA (kubectl -n merchantpay get hpa)
+        - alert: LoginFailuresSpike
+          expr: |
+            sum(rate(http_requests_total{namespace="merchantpay", handler="/api/v1/auth/login", status=~"401|429"}[5m])) * 60 > 30
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: Over 30 failed or throttled logins per minute (possible password guessing)
+            runbook: the throttle is working if 429s dominate; check the source IPs in the web logs
+    - name: merchantpay.platform
+      rules:
+        - alert: PodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="merchantpay"}[15m]) > 3
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.pod }} restarted more than 3 times in 15 minutes"
+            runbook: kubectl -n merchantpay describe pod {{ $labels.pod }}; kubectl logs --previous
+        - alert: PostgresDown
+          expr: kube_statefulset_status_replicas_ready{namespace="merchantpay", statefulset="postgres"} < 1
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: Postgres is not ready; the API readiness probe takes every pod out of service
+            runbook: kubectl -n merchantpay describe pod postgres-0; check the PVC and the node's zone
+        - alert: ApiNotReady
+          expr: kube_deployment_status_replicas_available{namespace="merchantpay", deployment="api"} < 1
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: No API pod is available
+            runbook: kubectl -n merchantpay get pods; kubectl -n merchantpay rollout history deploy/api
+        - alert: BackupFailed
+          expr: kube_job_status_failed{namespace="merchantpay", job_name=~"postgres-backup.*"} > 0
+          labels: { severity: warning }
+          annotations:
+            summary: The nightly Postgres backup to S3 failed
+            runbook: kubectl -n merchantpay logs job/{{ $labels.job_name }} --all-containers

@@ -1,0 +1,11 @@
+# Applied after the kube-prometheus-stack Helm release (its CRDs must exist first): make monitoring
+namespace: monitoring
+resources:
+  - servicemonitor.yaml
+  - rules.yaml
+configMapGenerator:
+  - name: merchantpay-dashboard
+    files: [dashboards/merchantpay-api.json]
+    options:
+      labels: { grafana_dashboard: "1" }   # loaded by the Grafana sidecar
+      disableNameSuffixHash: true

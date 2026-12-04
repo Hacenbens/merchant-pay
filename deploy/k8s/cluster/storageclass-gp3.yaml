@@ -1,0 +1,15 @@
+# EKS only (the EBS CSI driver add-on is installed by Terraform). WaitForFirstConsumer: an EBS
+# volume lives in ONE availability zone, so it is created where the pod is actually scheduled.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: "true"
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowVolumeExpansion: true

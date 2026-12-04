@@ -20,3 +20,4 @@ data/source/*
 .idea/
 .vscode/
 .DS_Store
+deploy/k8s/.render/
