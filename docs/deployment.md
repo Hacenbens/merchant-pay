@@ -197,3 +197,106 @@ make k8s-local-down
 Our app has no shopping cart, so the brief's DynamoDB `carts` table becomes the `incidents` table,
 which the app's incident Lambda uses. Terraform state locking uses S3's native lock file, which
 replaces the DynamoDB lock table (deprecated since Terraform 1.11).
+
+## 11. Walkthrough: the first deployment on AWS (4 December 2026)
+
+Every step of §3, run on the Learner Lab and captured as it happened. The account ID and the Jenkins IP are
+masked. The URL `https://mk0j0yn3eg.execute-api…` belonged to that session's API Gateway; each session
+gets a new one.
+
+### 1. `make infra-up`: the infrastructure (Terraform)
+
+The VPC, EKS 1.37 with its 2 nodes `Ready`, the 5 add-ons running, ECR, the ops bucket, Jenkins and the
+alarm chain.
+
+![make infra-up](screenshots/deploy/01-infra.png)
+
+### 2. `make k8s-bootstrap`: the namespace, secrets and Jenkins account
+
+The namespace enforces the `restricted` Pod Security level. The Jenkins account can roll out
+deployments but **cannot read secrets**.
+
+![make k8s-bootstrap](screenshots/deploy/02-bootstrap.png)
+
+### 3. `make release`: images to ECR, migration, rolling deploy
+
+The migration runs as a Job before the rollout. Both deployments run 2 replicas, each with an HPA and
+a PodDisruptionBudget. The NLB is created by Kubernetes.
+
+![make release](screenshots/deploy/03-release.png)
+
+### 4. `make eks-seed`: the demo data
+
+The seed runs as a Job. The 2 alerts on the demo merchant are computed at load time.
+
+![make eks-seed](screenshots/deploy/04-seed.png)
+
+### 5. `make edge`: HTTPS through API Gateway
+
+The app answers over HTTPS. Going around the gateway straight to the load balancer gets a **403**,
+because the origin secret is missing.
+
+![make edge](screenshots/deploy/05-edge.png)
+
+### 6. `make smoke`: 15 checks through HTTPS
+
+The checks cover:
+
+- the security headers;
+- the anonymous refusal;
+- login with the `Secure` cookie, which proves HTTPS works end to end;
+- tenant isolation;
+- the dashboard total against the ledger, to the centime;
+- both alerts and the +15% simulation.
+
+![make smoke](screenshots/deploy/06-smoke.png)
+
+### 7. The live app
+
+![The app over HTTPS](screenshots/deploy/07-app-https.png)
+
+### 8. `make monitoring`: Prometheus and alert rules
+
+Both api pods are scraped, with requests counted per route template, and the 7 alert rules are
+loaded.
+
+![make monitoring](screenshots/deploy/08-monitoring.png)
+
+### 9. Incident drill: CloudWatch → SNS → Lambda → DynamoDB and S3
+
+The alarm is forced to `ALARM`. The Lambda records the incident in DynamoDB and writes a JSON report
+to S3. It does the same when the alarm returns to `OK`.
+
+![Incident drill](screenshots/deploy/09-incident-drill.png)
+
+### 10. Grafana: the "Merchant Pay: API and pods" dashboard
+
+These are the panels after a few minutes of smoke-test traffic:
+
+- requests and p95 latency per route;
+- responses by status, and failed or throttled logins;
+- CPU and memory per pod;
+- HPA replicas and container restarts.
+
+![Grafana dashboard](screenshots/deploy/10-grafana.png)
+
+### What this first run changed
+
+The Learner Lab blocks some calls that the documentation doesn't mention, and the first real
+deploy also found bugs that the local rehearsal could not:
+
+| Found | Fix |
+|---|---|
+| EKS 1.34 had entered paid extended support 2 days earlier (~6× the hourly price) | `eks_version` = 1.37 |
+| CloudFront is denied entirely (`cloudfront:*`) | HTTPS through an API Gateway HTTP API (`terraform/edge.tf`) |
+| `s3:GetBucketObjectLockConfiguration` is denied, so the `aws_s3_bucket` resource broke every plan, `destroy` included | The ops bucket is created by `scripts/tf-bootstrap.sh`; Terraform manages its settings |
+| The admin IP changed during the session (ISP reassignment): `kubectl` timed out | Re-run `make infra-up` (it rewrites `admin.auto.tfvars`) |
+| `deploy.sh` migrated before Postgres existed (only visible on a brand-new cluster) | On a first deploy the overlay is applied first, and the script waits for Postgres |
+| nginx refused to start with the real 48-character origin secret (`map_hash_bucket_size`) | `map_hash_bucket_size 128` |
+| Grafana was `OOMKilled` at 256 MiB when the dashboard opened | 256 MiB requested, 512 MiB limit |
+| HPA and restart panels looked empty: Grafana only draws visible panels | (screenshot taken in a taller window) |
+
+Two steps were left to the team:
+
+- **Jenkins setup (§4):** the initial admin password and the GitHub webhook belong to the team.
+- **`make destroy`:** run at the end of the session.

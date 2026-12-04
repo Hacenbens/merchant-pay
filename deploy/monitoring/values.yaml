@@ -37,9 +37,10 @@ grafana:
     enabled: true
     storageClassName: gp3
     size: 2Gi
+  # 256Mi was OOMKilled by Grafana 13 as soon as the dashboard was opened (found on EKS).
   resources:
-    requests: { cpu: 50m, memory: 128Mi }
-    limits: { memory: 256Mi }
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
   sidecar:
     dashboards:
       enabled: true

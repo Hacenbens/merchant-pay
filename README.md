@@ -13,7 +13,8 @@ shows its assumptions. Full specification: [`docs/blueprint.pdf`](docs/blueprint
 | **Collection Opportunity Radar** | **+15 % growth simulator** |
 | ![Per-channel decline rates with 90 % credible intervals and an insufficient-data guard](docs/screenshots/insights.jpg) | ![Projected count and collection with the assumptions panel](docs/screenshots/simulator.jpg) |
 
-Screenshots: demo merchant after `make seed`, period 7–20 Nov 2026.
+Screenshots: demo merchant after `make seed`, period 7–20 Nov 2026. Deployed on AWS EKS: see
+[`docs/deployment.md` §11](docs/deployment.md#11-walkthrough-the-first-deployment-on-aws-4-december-2026).
 
 ## Contents
 1. [Quickstart](#1-quickstart)
@@ -318,6 +319,7 @@ Run these from the repository root.
 | [`docs/architecture.md`](docs/architecture.md) | you add code: diagrams, dependency rule, DI, data model, recipes |
 | [`docs/metric_definitions.md`](docs/metric_definitions.md) | you touch any number shown to the merchant |
 | [`docs/demo_runbook.md`](docs/demo_runbook.md) | you rehearse or present |
+| [`docs/deployment.md`](docs/deployment.md) | you deploy to AWS (EKS, Jenkins, Terraform), or need the screenshots of the live deployment |
 | [`docs/blueprint.pdf`](docs/blueprint.pdf) | you need the official scope, rubric or rationale |
 
 ---

@@ -72,7 +72,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_requests_total{namespace=\"merchantpay\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{namespace=\"merchantpay\"}[5m])),1e-9)"
+          "expr": "(sum(rate(http_requests_total{namespace=\"merchantpay\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{namespace=\"merchantpay\"}[5m])),1e-9)) or vector(0)"
         }
       ]
     },
@@ -230,7 +230,8 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "none"
+          "unit": "none",
+          "noValue": "0 (no failed or throttled login)"
         },
         "overrides": []
       },
