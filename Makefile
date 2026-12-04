@@ -56,6 +56,8 @@ SEED_JOB   := deploy/k8s/jobs/seed-demo.yaml
 infra-up:           ## create/update the AWS infrastructure (VPC, EKS, ECR, Jenkins, alarms)
 	scripts/tf-bootstrap.sh
 	@echo 'admin_cidrs = ["'$$(curl -fsS https://checkip.amazonaws.com)'/32"]' > terraform/admin.auto.tfvars
+	@# GitHub adds webhook ranges over time: take today's list (IPv4) from its meta API.
+	@curl -fsS https://api.github.com/meta | python3 scripts/github_hook_cidrs.py > terraform/github.auto.tfvars
 	$(TF) init -backend-config=backend.hcl -upgrade
 	$(TF) apply
 
