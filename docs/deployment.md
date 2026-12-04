@@ -38,7 +38,7 @@ Tools on the admin laptop: AWS CLI v2, Terraform ≥ 1.10, kubectl, Helm 3, Dock
    session).
 2. Check the role: `aws iam get-role --role-name LabRole`.
 3. Check the EKS version is offered: `aws eks describe-cluster-versions --default-only`, and set
-   `eks_version` in `terraform/variables.tf` if 1.34 is no longer the default.
+   `eks_version` in `terraform/variables.tf` if 1.37 is no longer the default (a version in extended support costs ~6x more per hour).
 
 ## 3. Every session: from zero to a live app (~35 min, mostly EKS creation)
 

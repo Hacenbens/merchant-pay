@@ -27,7 +27,7 @@ variable "github_hook_cidrs" {
 variable "eks_version" {
   description = "Kubernetes version (check: aws eks describe-cluster-versions --default-only)"
   type        = string
-  default     = "1.34"
+  default     = "1.37"
 }
 
 variable "node_instance_type" {
