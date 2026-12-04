@@ -4,6 +4,8 @@
 # X-Origin-Verify on every request. Requests that reach the load balancer directly are refused, so
 # the X-Viewer-Address header below (also overwritten by the edge) can be trusted.
 # Empty ORIGIN_SECRET (local runs): a request without the header matches "" and is allowed.
+# The secret is a 48-character map key: the default bucket (64 bytes) is too small for it.
+map_hash_bucket_size 128;
 map $http_x_origin_verify $origin_ok {
     default 0;
     "${ORIGIN_SECRET}" 1;

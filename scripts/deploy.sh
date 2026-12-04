@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Deploy one build to the cluster: migrations first, then a rolling update, then wait.
+# (On a new cluster the database is created before the migrations.)
 # A failed rollout is undone automatically (the previous pods were never stopped).
 # Used by the Jenkinsfile, `make deploy` and `make k8s-local`.
 #
@@ -10,18 +11,7 @@ NS=merchantpay
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TIMEOUT=${ROLLOUT_TIMEOUT:-300s}
 
-echo "==> migrations ($API_IMAGE)"
-# Jobs are immutable: replace the previous run.
-kubectl -n "$NS" delete job migrate --ignore-not-found --wait=true >/dev/null
-IMAGE=$API_IMAGE envsubst '${IMAGE}' < "$ROOT/deploy/k8s/jobs/migrate.yaml" | kubectl apply -f - >/dev/null
-if ! kubectl -n "$NS" wait --for=condition=complete job/migrate --timeout="$TIMEOUT"; then
-  kubectl -n "$NS" logs job/migrate --tail=50 || true
-  echo "migration failed: nothing was rolled out" >&2
-  exit 1
-fi
-kubectl -n "$NS" logs job/migrate | grep -E "Running upgrade" || echo "(no pending migration)"
-
-echo "==> apply $OVERLAY overlay"
+echo "==> render $OVERLAY overlay"
 RENDER="$ROOT/deploy/k8s/.render/$OVERLAY"
 mkdir -p "$RENDER"
 # What to return to if this release fails (rollout here, or the smoke test in the pipeline).
@@ -37,6 +27,27 @@ images:
   - { name: merchantpay-api, newName: ${API_IMAGE%:*}, newTag: ${API_IMAGE##*:} }
   - { name: merchantpay-web, newName: ${WEB_IMAGE%:*}, newTag: ${WEB_IMAGE##*:} }
 YAML
+
+# First deploy on a new cluster: the database (and the config the migration Job reads) does not
+# exist yet, so apply everything first. The new api pods wait on readiness until migrated.
+if ! kubectl -n "$NS" get statefulset postgres >/dev/null 2>&1; then
+  echo "==> first deploy: creating the database first"
+  kubectl apply -k "$RENDER"
+fi
+kubectl -n "$NS" rollout status statefulset/postgres --timeout="$TIMEOUT"
+
+echo "==> migrations ($API_IMAGE)"
+# Jobs are immutable: replace the previous run.
+kubectl -n "$NS" delete job migrate --ignore-not-found --wait=true >/dev/null
+IMAGE=$API_IMAGE envsubst '${IMAGE}' < "$ROOT/deploy/k8s/jobs/migrate.yaml" | kubectl apply -f - >/dev/null
+if ! kubectl -n "$NS" wait --for=condition=complete job/migrate --timeout="$TIMEOUT"; then
+  kubectl -n "$NS" logs job/migrate --tail=50 || true
+  echo "migration failed: nothing was rolled out" >&2
+  exit 1
+fi
+kubectl -n "$NS" logs job/migrate | grep -E "Running upgrade" || echo "(no pending migration)"
+
+echo "==> apply $OVERLAY overlay"
 kubectl apply -k "$RENDER"
 
 echo "==> rollout"
