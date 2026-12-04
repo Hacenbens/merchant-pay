@@ -11,7 +11,7 @@ CLUSTER=$($TF output -raw cluster_name 2>/dev/null || true)
 VPC=$($TF output -raw vpc_id 2>/dev/null || true)
 
 if [ "${FORCE:-0}" != 1 ]; then
-  read -r -p "Destroy the cluster, Jenkins, the API Gateway and ALL data (backups in S3 included)? Type 'destroy': " ok
+  read -r -p "Destroy the cluster, Jenkins, the API Gateway and the database (S3 backups are kept)? Type 'destroy': " ok
   [ "$ok" = destroy ] || { echo "aborted"; exit 1; }
 fi
 

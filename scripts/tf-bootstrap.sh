@@ -2,6 +2,8 @@
 # One-time (per AWS account) setup before `terraform init`:
 #   - a private, versioned S3 bucket for the Terraform state (locking: S3 native lock file);
 #   - terraform/backend.hcl pointing at it (not committed);
+#   - the private ops bucket (backups, incident reports): Terraform manages its settings but cannot
+#     own the bucket in the Learner Lab (see terraform/storage.tf);
 #   - a $10 monthly cost budget (skipped with a warning if the Learner Lab refuses it).
 # Safe to re-run.   BUDGET_EMAIL=you@example.com  -> also email budget alerts.
 set -euo pipefail
@@ -20,6 +22,16 @@ else
   aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
     BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
   echo "state bucket $BUCKET created (versioned, encrypted, private)"
+fi
+
+OPS="merchantpay-ops-$ACCOUNT"
+if aws s3api head-bucket --bucket "$OPS" 2>/dev/null; then
+  echo "ops bucket $OPS exists"
+else
+  aws s3api create-bucket --bucket "$OPS" --region "$REGION" >/dev/null
+  aws s3api put-public-access-block --bucket "$OPS" --public-access-block-configuration \
+    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  echo "ops bucket $OPS created (private; encryption and lifecycle set by Terraform)"
 fi
 
 cat > "$ROOT/terraform/backend.hcl" <<HCL

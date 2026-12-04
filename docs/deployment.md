@@ -171,7 +171,8 @@ make destroy    # asks you to type "destroy"
 2. Runs `terraform destroy`.
 3. Lists anything still billing: volumes, unattached Elastic IPs, load balancers.
 
-The Terraform state bucket is kept, and so is the $10 budget.
+The Terraform state bucket, the ops bucket (Postgres backups, incident reports) and the $10 budget
+are kept.
 
 ## 9. Local rehearsal (no AWS)
 

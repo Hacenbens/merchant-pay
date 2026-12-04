@@ -36,7 +36,7 @@ resource "aws_lambda_function" "incident_handler" {
   environment {
     variables = {
       TABLE_NAME = aws_dynamodb_table.incidents.name
-      BUCKET     = aws_s3_bucket.ops.bucket
+      BUCKET     = local.ops_bucket
     }
   }
   depends_on = [aws_cloudwatch_log_group.incident_handler]
