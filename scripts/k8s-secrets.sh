@@ -3,7 +3,7 @@
 # Idempotent: an existing Secret is kept, so re-running never rotates the database password
 # (Postgres keeps the password it was initialised with).
 #
-#   ORIGIN_SECRET  CloudFront's X-Origin-Verify value (terraform output); empty = not enforced (local)
+#   ORIGIN_SECRET  API Gateway's X-Origin-Verify value (terraform output); empty = not enforced (local)
 #   OPS_BUCKET     S3 bucket for backups (terraform output); optional
 set -euo pipefail
 NS=merchantpay
@@ -12,7 +12,7 @@ rand() { head -c 48 /dev/urandom | od -An -tx1 | tr -d ' \n'; }  # hex: safe ins
 
 if kubectl -n "$NS" get secret merchantpay-secrets >/dev/null 2>&1; then
   echo "secret merchantpay-secrets exists: kept"
-  if [ -n "${ORIGIN_SECRET:-}" ]; then  # CloudFront can be added later: update only this key
+  if [ -n "${ORIGIN_SECRET:-}" ]; then  # the edge can be added later: update only this key
     kubectl -n "$NS" patch secret merchantpay-secrets --type merge \
       -p "{\"stringData\":{\"ORIGIN_SECRET\":\"${ORIGIN_SECRET}\"}}" >/dev/null
     echo "ORIGIN_SECRET updated (restart web to apply: kubectl -n $NS rollout restart deploy/web)"

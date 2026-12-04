@@ -2,21 +2,22 @@
 
 The deployment follows the ShopOps method from the DevOps module (Terraform → Jenkins → Docker →
 Trivy → ECR → EKS, Prometheus/Grafana, CloudWatch → SNS → Lambda), adapted to this app: 2 services
-(api, web) and Postgres, plus HTTPS through CloudFront.
+(api, web) and Postgres, plus HTTPS through an API Gateway HTTP API (CloudFront is not available in
+the Learner Lab).
 
 ## 1. Architecture
 
 ```
- browser ──HTTPS──► CloudFront ──HTTP + X-Origin-Verify──► NLB ──► web (nginx, 2-3 pods)
-                    (assets cached,                                  │  /api/*  + X-Client-IP
-                     API never cached)                               ▼
+ browser ──HTTPS──► API Gateway ──HTTP + X-Origin-Verify──► NLB ──► web (nginx, 2-3 pods)
+                   (AWS certificate,  + X-Viewer-Address             │  /api/*  + X-Client-IP
+                    rate limit 100/s)                                ▼
                                                                api (FastAPI, 2-4 pods) ──► postgres (StatefulSet, gp3)
                                                                      ▲                          │ nightly pg_dump
  GitHub ──webhook──► Jenkins (EC2) ── test → build → Trivy → ECR → migrate Job → rollout → smoke test
                                                                                                 ▼
  Prometheus + Grafana (namespace monitoring) ◄── /metrics            S3 (backups, incident reports)
  CloudWatch alarm (node CPU > 75 %) ──► SNS ──► Lambda ──► DynamoDB incidents + S3 report
- Terraform: VPC (2 AZ, public subnets, no NAT), EKS, ECR, S3, DynamoDB, Jenkins, alarm, Lambda, CloudFront
+ Terraform: VPC (2 AZ, public subnets, no NAT), EKS, ECR, S3, DynamoDB, Jenkins, alarm, Lambda, API Gateway
 ```
 
 | Layer | Where |
@@ -47,8 +48,8 @@ make infra-up        # state bucket + budget, then terraform apply (~20 min). Wr
 make k8s-bootstrap   # kubeconfig, namespace, gp3, Jenkins account, secrets
 make release         # build + push images (tag = commit), migrate, rolling deploy
 make eks-seed        # DESTRUCTIVE: load the demo data (asks for confirmation)
-make edge            # CloudFront in front of the load balancer (~5-10 min). Prints the app URL
-make smoke           # 15 checks through CloudFront, including the demo figures
+make edge            # HTTPS entry point (API Gateway) in front of the load balancer (~1 min). Prints the app URL
+make smoke           # 15 checks through the HTTPS URL, including the demo figures
 make monitoring      # Prometheus + Grafana + our dashboard and alerts (~5 min)
 ```
 
@@ -67,8 +68,8 @@ every session, `make infra-up` at the start of the next one.
    scripts/jenkins-kubeconfig.sh > jenkins-kubeconfig   # upload it, then: shred -u jenkins-kubeconfig
    ```
    It holds a token for the `merchantpay` namespace only: it can deploy, it cannot read Secrets.
-4. Manage Jenkins → System → Global properties → environment variable `APP_URL` = the CloudFront
-   URL from `make edge`.
+4. Manage Jenkins → System → Global properties → environment variable `APP_URL` = the HTTPS
+   URL from `make edge` (`https://<id>.execute-api.us-east-1.amazonaws.com`).
 5. New item → **Multibranch Pipeline** → GitHub source (this repository), script path `Jenkinsfile`.
 6. GitHub repository → Settings → Webhooks → `http://<jenkins EIP>:8080/github-webhook/`, content type
    `application/json`, push + pull request events.
@@ -82,7 +83,7 @@ every session, `make infra-up` at the start of the next one.
 | Trivy: image vulnerabilities + config scan; **fails on CRITICAL** (fixable) | ✅ | ✅ |
 | Push to ECR (immutable tags; an existing tag is kept) | | ✅ |
 | `scripts/deploy.sh eks`: migrate Job → apply → rollout status | | ✅ |
-| `scripts/smoke_test.py --demo` through CloudFront | | ✅ |
+| `scripts/smoke_test.py --demo` through the HTTPS URL | | ✅ |
 | On failure after deploy: `scripts/rollback.sh eks` | | ✅ |
 
 ## 5. Releases, rollbacks and migrations
@@ -106,8 +107,8 @@ every session, `make infra-up` at the start of the next one.
 | AWS credentials | None stored: Terraform runs with the lab session, Jenkins/Lambda/nodes use LabRole |
 | Cluster access | EKS API private in the VPC + public only from `admin_cidrs`; Jenkins uses a namespaced token |
 | Secrets | `merchantpay-secrets` created by `scripts/k8s-secrets.sh` (random, never in Git); the API refuses to start in prod with the dev secret or insecure cookies |
-| Entry point | CloudFront only: nginx returns 403 without CloudFront's `X-Origin-Verify` secret |
-| Client IP (login throttle) | From `CloudFront-Viewer-Address`, passed by nginx as `X-Client-IP`, believed only from the pod network |
+| Entry point | API Gateway only: it overwrites `X-Origin-Verify` with a secret on every request; nginx returns 403 without it. The gateway also rate-limits (100 req/s, bursts of 200) |
+| Client IP (login throttle) | API Gateway overwrites `X-Viewer-Address` with the caller's IP; nginx passes it as `X-Client-IP`, which the API believes only from the pod network |
 | Pods | Non-root, read-only root filesystem, no capabilities, seccomp, `restricted` Pod Security; default-deny NetworkPolicies |
 | Images | Pinned bases, non-root, Trivy gate, immutable ECR tags, scan on push |
 | Browser | CSP `script-src 'self'`, HSTS, nosniff, frame-deny; API responses `no-store` |
@@ -121,8 +122,13 @@ every session, `make infra-up` at the start of the next one.
 - S3 encrypted with SSE-S3;
 - the Jenkins role may change Services and NetworkPolicies (needed by `kubectl apply`).
 
-**Known limitation:** CloudFront → load balancer is plain HTTP (no domain, so no certificate). The
-origin secret travels over that hop; with a domain, add an ACM certificate and use `https-only`.
+**Known limitations:**
+
+- API Gateway → load balancer is plain HTTP (no domain, so no certificate). The origin secret
+  travels over that hop; with a domain, add an ACM certificate to the load balancer and use `https://`
+  in the integration.
+- No edge caching of static files (CloudFront would have cached `/assets/`): fine at demo traffic.
+- API Gateway limits: 29 s per request and 10 MB bodies, far above what the app needs.
 
 ## 7. Monitoring and incidents
 

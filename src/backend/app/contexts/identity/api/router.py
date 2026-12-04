@@ -62,7 +62,7 @@ def login(body: LoginIn, request: Request, response: Response,
           uc: Authenticate = Depends(get_authenticate),
           throttle: LoginThrottle = Depends(get_login_throttle),
           settings: Settings = Depends(get_settings)) -> None:
-    ip = client_ip(request, settings)  # real viewer IP behind CloudFront/nginx, never a spoofed one
+    ip = client_ip(request, settings)  # real viewer IP behind API Gateway/nginx, never a spoofed one
     wait = throttle.retry_after(body.email, ip)
     if wait is not None:
         log.warning("login throttled ip=%s retry_after=%ss", ip, wait)

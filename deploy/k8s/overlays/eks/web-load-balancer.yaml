@@ -1,5 +1,5 @@
-# The only public entry: a Network Load Balancer, used as CloudFront's origin. nginx refuses any
-# request that does not carry CloudFront's secret header, so going around CloudFront gets a 403.
+# The only public entry: a Network Load Balancer, used as API Gateway's origin. nginx refuses any
+# request that does not carry API Gateway's secret header, so going around the gateway gets a 403.
 apiVersion: v1
 kind: Service
 metadata:

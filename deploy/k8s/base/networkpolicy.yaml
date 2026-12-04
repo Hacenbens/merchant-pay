@@ -15,7 +15,7 @@ metadata:
 spec:
   podSelector: { matchLabels: { app.kubernetes.io/name: web } }
   ingress:
-    - ports: [{ port: 8080 }]   # the load balancer and probes; nginx itself refuses non-CloudFront
+    - ports: [{ port: 8080 }]   # the load balancer and probes; nginx itself refuses requests that bypass API Gateway
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

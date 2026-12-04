@@ -1,4 +1,4 @@
-"""The real client IP, for the login throttle, behind CloudFront -> load balancer -> nginx."""
+"""The real client IP, for the login throttle, behind API Gateway -> load balancer -> nginx."""
 
 from ipaddress import ip_address
 

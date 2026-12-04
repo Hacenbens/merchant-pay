@@ -43,7 +43,7 @@ class Settings(BaseSettings):
         if self.jwt_secret == DEV_JWT_SECRET or len(self.jwt_secret) < 32:
             problems.append("JWT_SECRET must be set to a random value of at least 32 characters")
         if not self.cookie_secure:
-            problems.append("COOKIE_SECURE must be true (HTTPS is terminated by CloudFront)")
+            problems.append("COOKIE_SECURE must be true (HTTPS is terminated by API Gateway)")
         if problems:
             raise ValueError("unsafe production configuration: " + "; ".join(problems))
         return self

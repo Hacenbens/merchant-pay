@@ -90,7 +90,7 @@ eks-seed:           ## DESTRUCTIVE: wipe the EKS database and load the demo data
 	kubectl -n merchantpay wait --for=condition=complete job/seed-demo --timeout=300s
 	kubectl -n merchantpay logs job/seed-demo | tail -5
 
-edge:               ## put CloudFront (HTTPS) in front of the web load balancer
+edge:               ## HTTPS entry point (API Gateway) in front of the web load balancer
 	@LB=$$(kubectl -n merchantpay get svc web -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'); \
 	  test -n "$$LB" || { echo "no load balancer yet: run make release first"; exit 1; }; \
 	  echo "origin_domain = \"$$LB\"" > terraform/edge.auto.tfvars
@@ -110,7 +110,7 @@ monitoring:         ## Prometheus + Grafana (Helm), our dashboard and alert rule
 	@echo "Grafana:  kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80"
 	@echo "Password: kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d"
 
-smoke:              ## post-deploy checks through CloudFront, including the demo figures
+smoke:              ## post-deploy checks through the HTTPS entry point, including the demo figures
 	python3 scripts/smoke_test.py $$($(TF) output -raw app_url) --demo
 
 destroy:            ## END OF SESSION: delete everything that costs money, then check

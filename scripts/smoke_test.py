@@ -4,8 +4,8 @@
 Run by the Jenkins pipeline after every deploy; a failure triggers `kubectl rollout undo`.
 Standard library only (runs in a bare python:3.12-slim container).
 
-    python3 scripts/smoke_test.py https://dxxxx.cloudfront.net            # up + headers + login
-    python3 scripts/smoke_test.py https://dxxxx.cloudfront.net --demo     # + acceptance numbers
+    python3 scripts/smoke_test.py https://xxxx.execute-api.us-east-1.amazonaws.com            # up + headers + login
+    python3 scripts/smoke_test.py https://xxxx.execute-api.us-east-1.amazonaws.com --demo     # + acceptance numbers
 
 --demo needs the seeded demo data (make seed) and checks the figures of docs/demo_runbook.md.
 The demo accounts and password are the synthetic ones from app/seed (not real credentials).

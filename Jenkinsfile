@@ -128,7 +128,7 @@ pipeline {
             steps {
                 script {
                     if (!env.APP_URL) {
-                        error 'APP_URL is not set (Manage Jenkins > System > Global properties): the CloudFront URL'
+                        error 'APP_URL is not set (Manage Jenkins > System > Global properties): the HTTPS app URL from make edge'
                     }
                 }
                 sh '''

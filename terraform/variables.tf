@@ -48,7 +48,7 @@ variable "lab_instance_profile" {
 }
 
 variable "origin_domain" {
-  description = "Hostname of the web Service's load balancer. Empty = no CloudFront yet (make edge sets it)"
+  description = "Hostname of the web Service's load balancer. Empty = no HTTPS edge yet (make edge sets it)"
   type        = string
   default     = ""
 }
