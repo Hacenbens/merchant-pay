@@ -23,6 +23,9 @@
     "collectedHelp": "Somme des transactions au statut Acceptée sur la période. Refusées, annulées et remboursées sont exclues."
   },
   "dashboard": {
+    "empty": "Aucune transaction sur cette période.",
+    "emptyHelp": "Les indicateurs s'afficheront dès qu'il y aura des transactions. Élargissez la période ou vérifiez l'import des données.",
+    "widen": "Voir les 90 derniers jours",
     "trend": "Évolution des encaissements acceptés", "channels": "Répartition par canal",
     "statuses": "Répartition par statut", "byCount": "Nombre", "byAmount": "Montant accepté",
     "openLedger": "Voir les transactions", "alerts": "Alertes ouvertes",
@@ -154,8 +157,12 @@
     "page": "Page {{page}} / {{pages}}", "reset": "Réinitialiser", "close": "Fermer"
   },
   "common": {
-    "loading": "Chargement…", "error": "Une erreur est survenue.", "retry": "Réessayer",
-    "todo": "Module en construction", "todoBody": "Cette page fait partie du plan d'équipe (docs/TEAM_PLAN.md)."
+    "close": "Fermer",
+    "more": "Plus",
+    "navigation": "Navigation",
+    "navigationHelp": "Menu principal de l'application.",
+    "toggleSidebar": "Afficher ou masquer le menu",
+    "loading": "Chargement…", "error": "Une erreur est survenue.", "retry": "Réessayer"
   },
   "insights": {
     "title": "Radar des opportunités d'encaissement",

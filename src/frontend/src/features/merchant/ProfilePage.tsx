@@ -63,7 +63,7 @@ function ProfileForm({ me }: { me: Me }) {
   };
 
   const serverError = save.error instanceof ApiError ? save.error : null;
-  const field = "w-full rounded-lg border border-input px-3 py-2 text-sm focus:border-primary focus:outline-none disabled:bg-muted/50";
+  const field = "w-full rounded-lg border border-input px-3 py-2 text-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:bg-muted/50";
 
   return (
     <div className="max-w-2xl space-y-4">

@@ -26,7 +26,7 @@ the score, so **never trade a mandatory flow for ML**.
 Hours assume a ~14 h working day. Scale them if the event is shorter, and cut from the bottom of the list.
 
 ### Phase 0, together (≤ 1 h)
-- [ ] Both: `make install && make up seed && make dev-front`, log in, run `make test`.
+- [x] Both: `make install && make up seed && make dev-front`, log in, run `make test`.
 - [ ] Drop the real workbook into `data/source/`, run `make seed`. If import fails, A adds header aliases in
       `ledger/infrastructure/file_sources.py::HEADER_ALIASES` (the importer prints the found headers).
 - [ ] Agree on the response shapes for the Phase 1–2 endpoints (below).
@@ -44,7 +44,7 @@ Hours assume a ~14 h working day. Scale them if the event is shorter, and cut fr
 - [x] Collections page (`features/collections/`): period A vs B pickers, status cards, delta badges,
       "see transactions" deep links (`/transactions?status=…`).
 - [x] Profile page (`features/merchant/`): show `/merchant/me`, edit form → PATCH, monthly goal input.
-- [ ] Dashboard: empty state when `total_count == 0`, a skeleton while loading, and a mobile layout check at 375 px.
+- [x] Dashboard: empty state when `total_count == 0`, a skeleton while loading, and a mobile layout check at 375 px.
 - **Exit gate:** modules 01–04 pass the acceptance checklist (bottom of this file).
 
 ### Phase 2, alerts and simulator (≈ 4 h)
@@ -72,14 +72,15 @@ Hours assume a ~14 h working day. Scale them if the event is shorter, and cut fr
       posterior mean + 90% credible interval, with "insufficient data" below 20 attempts. Endpoint `GET /insights/decline`.
 - [x] A+B: high/low activity periods (mandatory, module 04): `GET /analytics/activity` + dashboard card.
 - [x] B: Insights page (Collection Opportunity Radar): per-channel declined value, credible intervals, sample size, "insufficient data" state.
-- [ ] A (stretch): `solve_for_goal` in the simulator ("+X% volume needed to reach the monthly goal").
-- [ ] B: finish the Arabic strings for new pages, then check keyboard navigation and focus states.
+- [x] A (stretch): `solve_for_goal` in the simulator ("+X% volume needed to reach the monthly goal").
+- [x] B: finish the Arabic strings for new pages, then check keyboard navigation and focus states.
 - **Exit gate:** each insight explains its method, data and limits, and its fallback works.
 
 ### Phase 4, freeze and rehearse (≈ 2 h, NO new features)
 - [ ] `make seed` from scratch, then run the full runbook twice and time it.
-- [ ] Remove the `PlaceholderPage` usages. No dead buttons.
-- [ ] Update the README with screenshots and record a backup video.
+- [x] Remove the `PlaceholderPage` usages. No dead buttons.
+- [x] Update the README with screenshots.
+- [ ] Record a backup video of the demo.
 
 ## If you're late, cut in this order
 1. Monte Carlo / EWMA / ETS / IsolationForest (never started)
@@ -102,13 +103,14 @@ Hours assume a ~14 h working day. Scale them if the event is shorter, and cut fr
 - **Blocked for more than 20 min?** Tell your teammate and pick the next task.
 
 ## Acceptance checklist (from blueprint §14)
-- [ ] A user logs in and sees only their assigned merchant (`demo2` sees different data).
-- [ ] The ledger returns correct records for combined date, status and channel filters.
-- [ ] The dashboard's accepted gross amount equals the sum of the filtered Accepted rows.
-- [ ] Declined, Cancelled and Refunded totals are separate everywhere.
-- [ ] The period comparison handles a previous period of zero.
-- [ ] The 20% collection-drop alert triggers on the seeded hero merchant.
-- [ ] The decline spike alert includes its denominator and baseline.
-- [ ] The +15% simulator result is reproducible and shows its assumptions.
+Verified on 2026-12-03 against the live API after `make seed` (numbers match `docs/demo_runbook.md`).
+- [x] A user logs in and sees only their assigned merchant (`demo2` sees different data).
+- [x] The ledger returns correct records for combined date, status and channel filters.
+- [x] The dashboard's accepted gross amount equals the sum of the filtered Accepted rows.
+- [x] Declined, Cancelled and Refunded totals are separate everywhere.
+- [x] The period comparison handles a previous period of zero.
+- [x] The 20% collection-drop alert triggers on the seeded hero merchant.
+- [x] The decline spike alert includes its denominator and baseline.
+- [x] The +15% simulator result is reproducible and shows its assumptions.
 - [x] Insights have an insufficient-data fallback.
 - [ ] The six-step demo completes after `make seed` with no manual DB edits.
