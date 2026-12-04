@@ -37,13 +37,17 @@ pipeline {
 
         stage('Lint and test') {
             parallel {
+                // Same base image as src/backend/Dockerfile, same pinned uv. (Astral publishes
+                // uv:<version> and uv:python3.12-<distro>, but not the two combined.)
                 stage('Backend') {
                     steps {
                         sh '''
                           docker run --rm --user "$(id -u):$(id -g)" \
                             -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv-cache -e UV_PROJECT_ENVIRONMENT=/tmp/venv \
                             -v "$WORKSPACE:/ws" -w /ws/src/backend \
-                            ghcr.io/astral-sh/uv:0.12.1-python3.12-bookworm-slim sh -c '
+                            python:3.12-slim sh -c '
+                              pip install -q --user --disable-pip-version-check uv==0.12.1 &&
+                              export PATH="$HOME/.local/bin:$PATH" &&
                               uv sync --frozen &&
                               uv run ruff check . &&
                               uv run pytest -q &&
