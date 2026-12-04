@@ -1,0 +1,15 @@
+# Non-secret settings. Secrets (JWT_SECRET, POSTGRES_PASSWORD, ORIGIN_SECRET) live in the
+# merchantpay-secrets Secret, created by scripts/k8s-secrets.sh and never committed.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  APP_ENV: prod
+  COOKIE_SECURE: "true"
+  TIMEZONE: Africa/Algiers
+  # Data ends on 2026-11-20: keep in step with the web image's VITE_DEMO_TODAY build arg.
+  DEMO_TODAY: "2026-11-20"
+  CORS_ORIGINS: "[]"   # the browser only talks to its own origin (CloudFront -> nginx -> api)
+  CLIENT_IP_HEADER: X-Client-IP
+  TRUSTED_PROXIES: '["10.0.0.0/16"]'   # pod network (EKS VPC CNI: pods get VPC addresses)

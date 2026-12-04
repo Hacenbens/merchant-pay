@@ -1,0 +1,7 @@
+# Amazon EKS. Images are not pinned here: scripts/deploy.sh wraps this overlay with the exact
+# ECR images of the build (tag = git commit SHA), so Git never holds a stale image tag.
+resources:
+  - ../../base
+  - postgres-backup.yaml
+patches:
+  - path: web-load-balancer.yaml

@@ -1,0 +1,38 @@
+#!/bin/bash
+# Jenkins host bootstrap (Amazon Linux 2023). Tests and builds run in Docker containers, so the
+# host only needs Docker, the Jenkins controller and the deploy tools.
+set -euxo pipefail
+
+dnf install -y docker git gettext java-21-amazon-corretto-headless   # gettext: envsubst
+systemctl enable --now docker
+
+# Jenkins LTS (official repository)
+curl -fsSL -o /etc/yum.repos.d/jenkins.repo https://pkg.jenkins.io/redhat-stable/jenkins.repo
+rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+dnf install -y jenkins
+usermod -aG docker jenkins
+
+# Trivy (official repository)
+cat > /etc/yum.repos.d/trivy.repo <<'REPO'
+[trivy]
+name=Trivy repository
+baseurl=https://aquasecurity.github.io/trivy-repo/rpm/releases/$basearch/
+gpgcheck=1
+enabled=1
+gpgkey=https://aquasecurity.github.io/trivy-repo/rpm/public.key
+REPO
+dnf install -y trivy
+
+# kubectl matching the cluster's minor version (latest patch), checksum-verified
+KUBECTL=$(curl -fsSL https://dl.k8s.io/release/stable-${kube_minor}.txt)
+curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/$KUBECTL/bin/linux/amd64/kubectl"
+curl -fsSLo /tmp/kubectl.sha256 "https://dl.k8s.io/release/$KUBECTL/bin/linux/amd64/kubectl.sha256"
+echo "$(cat /tmp/kubectl.sha256)  /tmp/kubectl" | sha256sum --check
+install -m 0755 /tmp/kubectl /usr/local/bin/kubectl
+
+# Default region for the AWS CLI (preinstalled on AL2023) used by the pipeline
+mkdir -p /var/lib/jenkins/.aws
+printf '[default]\nregion = ${region}\n' > /var/lib/jenkins/.aws/config
+chown -R jenkins:jenkins /var/lib/jenkins/.aws
+
+systemctl enable --now jenkins

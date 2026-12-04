@@ -1,0 +1,58 @@
+# Nightly logical backup of Postgres to S3 (14-day expiry is set on the bucket by Terraform).
+# AWS access comes from the node's instance role (LabRole): no key is stored anywhere.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels: { merchantpay/db-client: "true" }
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            seccompProfile: { type: RuntimeDefault }
+          initContainers:
+            - name: dump
+              image: postgres:16-alpine
+              command: ["sh", "-c", "pg_dump -h postgres -U merchantpay -d merchantpay -Fc -f /backup/merchantpay.dump"]
+              env:
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: merchantpay-secrets, key: POSTGRES_PASSWORD } }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: backup, mountPath: /backup }
+                - { name: tmp, mountPath: /tmp }
+          containers:
+            - name: upload
+              image: amazon/aws-cli:2.27.50
+              command: ["sh", "-c", "aws s3 cp /backup/merchantpay.dump s3://${BACKUP_BUCKET}/postgres/merchantpay-$(date -u +%Y%m%dT%H%M%SZ).dump"]
+              env:
+                - name: BACKUP_BUCKET
+                  valueFrom: { configMapKeyRef: { name: aws-resources, key: OPS_BUCKET } }
+                - { name: HOME, value: /tmp }
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: { drop: [ALL] }
+              volumeMounts:
+                - { name: backup, mountPath: /backup }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - { name: backup, emptyDir: {} }
+            - { name: tmp, emptyDir: {} }

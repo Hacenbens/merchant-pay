@@ -1,0 +1,15 @@
+# The application, namespaced (Jenkins' deployer account can apply it). Overlays add what
+# differs between EKS and a local minikube.
+namespace: merchantpay
+labels:
+  - pairs: { app.kubernetes.io/part-of: merchantpay }
+    includeSelectors: false
+resources:
+  - config.yaml
+  - postgres.yaml
+  - api.yaml
+  - web.yaml
+  - networkpolicy.yaml
+images:
+  - name: merchantpay-api
+  - name: merchantpay-web

@@ -15,8 +15,9 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
-# API_UPSTREAM: the API Service. ORIGIN_SECRET: header CloudFront adds; empty = not enforced (local).
-ENV API_UPSTREAM=api:8000 \
-    ORIGIN_SECRET="" \
-    NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|ORIGIN_SECRET)$"
+# Defaults for API_UPSTREAM / ORIGIN_SECRET are set at start by this script (sourced by the
+# image's entrypoint), so no secret-looking variable is baked into the image.
+COPY --chmod=0755 nginx/10-defaults.envsh /docker-entrypoint.d/10-defaults.envsh
+ENV NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|ORIGIN_SECRET)$"
+USER 101
 EXPOSE 8080

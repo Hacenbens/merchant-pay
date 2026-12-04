@@ -1,0 +1,5 @@
+# Sourced by the nginx image entrypoint before the config template is rendered.
+# API_UPSTREAM: the API Service.  ORIGIN_SECRET: the header value CloudFront adds (from the
+# Kubernetes Secret); empty = not enforced, for local runs.
+export API_UPSTREAM="${API_UPSTREAM:-api:8000}"
+export ORIGIN_SECRET="${ORIGIN_SECRET:-}"
