@@ -1,4 +1,6 @@
 FROM python:3.12-slim
+# Debian security updates published since the base image was built (Trivy gate).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 # Pinned (not :latest) so a rebuild next week produces the same image.
 COPY --from=ghcr.io/astral-sh/uv:0.12.1 /uv /usr/local/bin/uv
 WORKDIR /app
